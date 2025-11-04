@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PZEM-004T Energy Monitor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--dark-bg);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-primary);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(138, 92, 246, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(59, 130, 246, 0.2) 0%, transparent 50%);
+            animation: backgroundShift 20s ease infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo-container {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-xl);
+            animation: pulse 2s ease infinite;
+        }
+
+        .logo-container i {
+            font-size: 40px;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(99, 102, 241, 0);
+            }
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .status-bar {
+            background: var(--card-bg);
+            padding: 20px 30px;
+            border-radius: 16px;
+            margin-bottom: 40px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-indicator {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: var(--danger-color);
+            position: relative;
+            animation: statusPulse 2s infinite;
+        }
+
+        .status-indicator::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: inherit;
+            animation: ripple 2s infinite;
+        }
+
+        .status-indicator.connected {
+            background-color: var(--success-color);
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes ripple {
+            0% {
+                box-shadow: 0 0 0 0 currentColor;
+                opacity: 1;
+            }
+            100% {
+                box-shadow: 0 0 0 10px currentColor;
+                opacity: 0;
+            }
+        }
+
+        .status-text {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: var(--text-primary);
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .controls button {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .controls button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .controls button:hover::before {
+            left: 100%;
+        }
+
+        .controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .controls button:active {
+            transform: translateY(0);
+        }
+
+        .controls button:disabled {
+            background: var(--border-color);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controls button i {
+            font-size: 1.1em;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-color);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease both;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-color: var(--primary-color);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.3s; }
+        .card:nth-child(2) { animation-delay: 0.4s; }
+        .card:nth-child(3) { animation-delay: 0.5s; }
+        .card:nth-child(4) { animation-delay: 0.6s; }
+        .card:nth-child(5) { animation-delay: 0.7s; }
+        .card:nth-child(6) { animation-delay: 0.8s; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .card-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-icon-wrapper {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-icon-wrapper::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            opacity: 0.2;
+            animation: iconPulse 2s ease infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .card-title {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .card-value {
+            font-size: 3em;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s;
+        }
+
+        .card-unit {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .voltage-card .card-icon-wrapper { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .current-card .card-icon-wrapper { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .power-card .card-icon-wrapper { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .energy-card .card-icon-wrapper { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .frequency-card .card-icon-wrapper { background: linear-gradient(135deg, #10b981, #059669); }
+        .pf-card .card-icon-wrapper { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+
+        .card-trend {
+            font-size: 0.9em;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .card-trend.up {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+
+        .card-trend.down {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-color);
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease 0.9s both;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .chart-title {
+            font-size: 1.5em;
+            color: var(--text-primary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title i {
+            color: var(--primary-color);
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 8px;
+            background: rgba(255,255,255,0.05);
+            padding: 4px;
+            border-radius: 10px;
+        }
+
+        .chart-controls button {
+            background: transparent;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .chart-controls button.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .chart-controls button:hover:not(.active) {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-primary);
+        }
+
+        canvas {
+            max-height: 350px;
+        }
+
+        .instructions {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow-xl);
+            border: 1px solid var(--border-color);
+            animation: fadeInUp 0.8s ease 1s both;
+        }
+
+        .instructions h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions h3 i {
+            color: var(--warning-color);
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 2;
+            color: var(--text-secondary);
+        }
+
+        .instructions li {
+            margin-bottom: 12px;
+            padding-left: 10px;
+        }
+
+        .instructions ul {
+            margin: 10px 0 10px 20px;
+        }
+
+        .instructions code {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary-color);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .instructions p {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid var(--danger-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+        }
+
+        .instructions strong {
+            color: var(--danger-color);
+            font-weight: 700;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            animation: fadeIn 1s ease 1.2s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        footer a:hover {
+            color: var(--secondary-color);
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Stats Summary */
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease 0.25s both;
+        }
+
+        .stat-card {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            background: rgba(99, 102, 241, 0.15);
+            transform: translateX(5px);
+        }
+
+        .stat-icon {
+            font-size: 2em;
+        }
+
+        .stat-info h4 {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .stat-info p {
+            font-size: 1.3em;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; }
+            .card-value { font-size: 2.2em; }
+            .grid { grid-template-columns: 1fr; }
+            .stats-summary { grid-template-columns: 1fr; }
+            .chart-header { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-container">
+                <i class="fas fa-bolt"></i>
+            </div>
+            <h1>PZEM-004T Energy Monitor</h1>
+            <p class="subtitle">Real-time Power Monitoring System</p>
+        </header>
+
+        <div class="status-bar">
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">Disconnected</span>
+            </div>
+            <div class="controls">
+                <button id="connectBtn" onclick="connectSerial()">
+                    <i class="fas fa-plug"></i>
+                    <span>Connect Arduino</span>
+                </button>
+                <button id="disconnectBtn" onclick="disconnectSerial()" disabled>
+                    <i class="fas fa-power-off"></i>
+                    <span>Disconnect</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="stats-summary">
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-info">
+                    <h4>Total Energy</h4>
+                    <p id="totalEnergy">0.000 kWh</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-info">
+                    <h4>Monitoring Time</h4>
+                    <p id="monitoringTime">00:00:00</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-info">
+                    <h4>Average Power</h4>
+                    <p id="avgPower">0.00 W</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card voltage-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div class="card-title">Voltage</div>
+                    </div>
+                </div>
+                <div class="card-value" id="voltage">---</div>
+                <div class="card-unit">Volts (V)</div>
+            </div>
+
+            <div class="card current-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-plug"></i>
+                        </div>
+                        <div class="card-title">Current</div>
+                    </div>
+                </div>
+                <div class="card-value" id="current">---</div>
+                <div class="card-unit">Amperes (A)</div>
+            </div>
+
+            <div class="card power-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <div class="card-title">Power</div>
+                    </div>
+                </div>
+                <div class="card-value" id="power">---</div>
+                <div class="card-unit">Watts (W)</div>
+            </div>
+
+            <div class="card energy-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-battery-three-quarters"></i>
+                        </div>
+                        <div class="card-title">Energy</div>
+                    </div>
+                </div>
+                <div class="card-value" id="energy">---</div>
+                <div class="card-unit">Kilowatt-hours (kWh)</div>
+            </div>
+
+            <div class="card frequency-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-wave-square"></i>
+                        </div>
+                        <div class="card-title">Frequency</div>
+                    </div>
+                </div>
+                <div class="card-value" id="frequency">---</div>
+                <div class="card-unit">Hertz (Hz)</div>
+            </div>
+
+            <div class="card pf-card">
+                <div class="card-header">
+                    <div class="card-header-left">
+                        <div class="card-icon-wrapper">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="card-title">Power Factor</div>
+                    </div>
+                </div>
+                <div class="card-value" id="pf">---</div>
+                <div class="card-unit">Ratio</div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3 class="chart-title">
+                    <i class="fas fa-chart-area"></i>
+                    Power Consumption Over Time
+                </h3>
+                <div class="chart-controls">
+                    <button class="active" onclick="changeChartView('power')">Power</button>
+                    <button onclick="changeChartView('current')">Current</button>
+                    <button onclick="changeChartView('voltage')">Voltage</button>
+                </div>
+            </div>
+            <canvas id="powerChart"></canvas>
+        </div>
+
+        <div class="instructions">
+            <h3><i class="fas fa-wrench"></i> Setup Instructions</h3>
+            <ol>
+                <li>Connect your Arduino Nano to your computer via USB</li>
+                <li>Upload the <code>PZEM_Monitor.ino</code> sketch to your Arduino</li>
+                <li>Wire the PZEM-004T to Arduino Nano:
+                    <ul style="margin-top: 10px;">
+                        <li>PZEM VCC → Arduino 5V</li>
+                        <li>PZEM GND → Arduino GND</li>
+                        <li>PZEM TX → Arduino Pin 2</li>
+                        <li>PZEM RX → Arduino Pin 3</li>
+                    </ul>
+                </li>
+                <li>Click "Connect Arduino" button above</li>
+                <li>Select the COM port for your Arduino (usually COM3 or similar)</li>
+                <li>Start monitoring your power consumption!</li>
+            </ol>
+            <p><strong>Note:</strong> This web interface uses the Web Serial API, which requires a Chromium-based browser (Chrome, Edge, Opera) and HTTPS or localhost.</p>
+        </div>
+
+        <footer>
+            <p>Made with <i class="fas fa-heart" style="color: #ef4444;"></i> for Smart Energy Monitoring</p>
+            <p style="margin-top: 10px;">© 2025 PZEM-004T Energy Monitor | <a href="WIRING_DIAGRAM.md">Wiring Guide</a> | <a href="README.md">Documentation</a></p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let port;
+        let reader;
+        let keepReading = true;
+        let chart;
+        let currentChartView = 'power';
+        let startTime = null;
+        let powerSum = 0;
+        let powerCount = 0;
+        let chartData = {
+            labels: [],
+            datasets: [{
+                label: 'Power (W)',
+                data: [],
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                tension: 0.4,
+                fill: true,
+                borderWidth: 3,
+                pointRadius: 0,
+                pointHoverRadius: 6,
+                pointHoverBackgroundColor: '#f59e0b',
+                pointHoverBorderColor: '#fff',
+                pointHoverBorderWidth: 2
+            }]
+        };
+
+        // Initialize Chart
+        function initChart() {
+            const ctx = document.getElementById('powerChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: {
+                        duration: 750,
+                        easing: 'easeInOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: 'Inter'
+                                },
+                                padding: 15,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#f1f5f9',
+                            borderColor: '#6366f1',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            titleFont: {
+                                size: 14,
+                                weight: '600'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y.toFixed(2);
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 12,
+                                    family: 'Inter'
+                                },
+                                padding: 10
+                            },
+                            title: {
+                                display: true,
+                                text: 'Power (W)',
+                                color: '#94a3b8',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: 'Inter'
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 12,
+                                    family: 'Inter'
+                                },
+                                maxRotation: 0,
+                                padding: 10
+                            },
+                            title: {
+                                display: true,
+                                text: 'Time',
+                                color: '#94a3b8',
+                                font: {
+                                    size: 13,
+                                    weight: '600',
+                                    family: 'Inter'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Change chart view
+        function changeChartView(view) {
+            currentChartView = view;
+            
+            // Update button states
+            document.querySelectorAll('.chart-controls button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Update chart configuration
+            const colors = {
+                power: { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)' },
+                current: { border: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)' },
+                voltage: { border: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)' }
+            };
+            
+            const labels = {
+                power: 'Power (W)',
+                current: 'Current (A)',
+                voltage: 'Voltage (V)'
+            };
+            
+            chart.data.datasets[0].label = labels[view];
+            chart.data.datasets[0].borderColor = colors[view].border;
+            chart.data.datasets[0].backgroundColor = colors[view].bg;
+            chart.data.datasets[0].pointHoverBackgroundColor = colors[view].border;
+            chart.options.scales.y.title.text = labels[view];
+            
+            chart.update();
+        }
+
+        // Connect to Arduino
+        async function connectSerial() {
+            if (!('serial' in navigator)) {
+                alert('Web Serial API is not supported in this browser. Please use Chrome, Edge, or Opera.');
+                return;
+            }
+
+            try {
+                // Request port
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+
+                // Update UI
+                document.getElementById('statusIndicator').classList.add('connected');
+                document.getElementById('statusText').textContent = 'Connected';
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+
+                // Start monitoring time
+                startTime = Date.now();
+                updateMonitoringTime();
+
+                // Start reading
+                keepReading = true;
+                readSerialData();
+            } catch (error) {
+                console.error('Error connecting to serial port:', error);
+                alert('Failed to connect to Arduino. Please try again.');
+            }
+        }
+
+        // Disconnect from Arduino
+        async function disconnectSerial() {
+            keepReading = false;
+            if (reader) {
+                await reader.cancel();
+            }
+            if (port) {
+                await port.close();
+            }
+
+            // Update UI
+            document.getElementById('statusIndicator').classList.remove('connected');
+            document.getElementById('statusText').textContent = 'Disconnected';
+            document.getElementById('connectBtn').disabled = false;
+            document.getElementById('disconnectBtn').disabled = true;
+        }
+
+        // Read serial data
+        async function readSerialData() {
+            const textDecoder = new TextDecoderStream();
+            const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+            reader = textDecoder.readable.getReader();
+
+            let buffer = '';
+
+            try {
+                while (keepReading) {
+                    const { value, done } = await reader.read();
+                    if (done) {
+                        break;
+                    }
+                    
+                    buffer += value;
+                    
+                    // Process complete lines
+                    let lines = buffer.split('\n');
+                    buffer = lines.pop(); // Keep incomplete line in buffer
+                    
+                    for (let line of lines) {
+                        line = line.trim();
+                        if (line.startsWith('DATA:')) {
+                            processData(line.substring(5));
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error reading serial data:', error);
+            } finally {
+                reader.releaseLock();
+            }
+        }
+
+        // Process received data
+        function processData(jsonString) {
+            try {
+                const data = JSON.parse(jsonString);
+                
+                // Update display with animations
+                animateValue('voltage', data.voltage, 2);
+                animateValue('current', data.current, 3);
+                animateValue('power', data.power, 2);
+                animateValue('energy', data.energy, 3);
+                animateValue('frequency', data.frequency, 1);
+                animateValue('pf', data.pf, 2);
+
+                // Update stats summary
+                document.getElementById('totalEnergy').textContent = data.energy.toFixed(3) + ' kWh';
+                
+                // Calculate average power
+                powerSum += data.power;
+                powerCount++;
+                const avgPower = powerSum / powerCount;
+                document.getElementById('avgPower').textContent = avgPower.toFixed(2) + ' W';
+
+                // Update chart based on current view
+                const chartValue = currentChartView === 'power' ? data.power :
+                                 currentChartView === 'current' ? data.current :
+                                 data.voltage;
+                updateChart(chartValue);
+            } catch (error) {
+                console.error('Error parsing data:', error);
+            }
+        }
+
+        // Animate value updates
+        function animateValue(elementId, newValue, decimals) {
+            const element = document.getElementById(elementId);
+            const oldValue = parseFloat(element.textContent) || 0;
+            
+            if (Math.abs(newValue - oldValue) > 0.01) {
+                element.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    element.style.transform = 'scale(1)';
+                }, 200);
+            }
+            
+            element.textContent = newValue.toFixed(decimals);
+        }
+
+        // Update monitoring time
+        function updateMonitoringTime() {
+            if (!startTime) return;
+            
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+            
+            const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('monitoringTime').textContent = timeString;
+            
+            setTimeout(updateMonitoringTime, 1000);
+        }
+
+        // Update chart with new data
+        function updateChart(value) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false 
+            });
+
+            chartData.labels.push(timeString);
+            chartData.datasets[0].data.push(value);
+
+            // Keep only last 30 data points
+            if (chartData.labels.length > 30) {
+                chartData.labels.shift();
+                chartData.datasets[0].data.shift();
+            }
+
+            chart.update('none'); // Update without animation for smooth real-time updates
+        }
+
+        // Initialize chart on page load
+        window.addEventListener('load', () => {
+            initChart();
+            
+            // Add smooth transitions to card values
+            document.querySelectorAll('.card-value').forEach(el => {
+                el.style.transition = 'transform 0.2s ease';
+            });
+        });
+    </script>
+</body>
+</html>
